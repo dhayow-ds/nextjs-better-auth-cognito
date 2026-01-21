@@ -1,4 +1,4 @@
-
+import LoginButton from "@/components/LoginButton";
 
 export default function Home() {
   return (
@@ -16,7 +16,7 @@ export default function Home() {
             </div>
 
             <div className="flex flex-col gap-4 text-base font-medium sm:flex-row pt-4">
-
+              <LoginButton />
             </div>
           </div>
         </main>
