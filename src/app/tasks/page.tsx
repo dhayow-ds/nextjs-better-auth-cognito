@@ -2,13 +2,30 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import Navigation from "@/components/Navigation";
-//import TasksContent from "@/components/TasksContent";
-//import { getTasksAction } from "@/lib/task-actions";
-//import { auth } from "@/lib/auth";
-//import { ITask } from "@/models/Task";
+import TasksContent from "@/components/TasksContent";
+import { getTasksAction } from "@/lib/task-actions";
+import { auth } from "@/lib/auth";
+import { ITask } from "@/models/Task";
 
 export default async function Tasks() {
+    const headersList = await headers();
+    const session = await auth.api.getSession({
+        headers: headersList,
+    });
 
+    if (!session) {
+        redirect("/");
+    }
+
+    const user = session.user;
+    const userId = user.id;
+
+    let tasks: (ITask & { _id: string })[] = [];
+    try {
+        tasks = (await getTasksAction(user.id)) as (ITask & { _id: string })[];
+    } catch (error) {
+        console.error("Failed to load tasks:", error);
+    }
 
     return (
         <div className="min-h-screen bg-zinc-50 dark:bg-black">
@@ -32,7 +49,7 @@ export default async function Tasks() {
                         </Link>
                     </div>
 
-
+                    <TasksContent initialTasks={tasks} user={user} />
                 </div>
             </main>
         </div>
