@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
-//import { authClient, signOut } from "@/lib/auth-client";
+import { useSession, signOut } from "@/lib/auth-client";
 
 export default function Navigation() {
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
-    //const { data: sessionData } = authClient.useSession();
+    const { data: sessionData } = useSession();
 
     // Close dropdown when clicking outside
     useEffect(() => {
@@ -26,7 +26,20 @@ export default function Navigation() {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-
+    const handleLogout = async () => {
+        setIsDropdownOpen(false);
+        try {
+            await signOut({
+                fetchOptions: {
+                    onSuccess: () => {
+                        router.push("/");
+                    },
+                },
+            });
+        } catch (error) {
+            console.error("Logout failed:", error);
+        }
+    };
 
     return (
         <nav className="bg-white dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 shadow-sm">
@@ -49,7 +62,7 @@ export default function Navigation() {
 
                 {/* Right side - User menu */}
                 <div className="flex items-center gap-4">
-                    <div>Welcome </div>
+                    <div>Welcome {sessionData?.user.name}</div>
                     <div className="relative" ref={dropdownRef}>
                         <button
                             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
@@ -80,7 +93,7 @@ export default function Navigation() {
                                     Settings
                                 </Link>
                                 <button
-
+                                    onClick={handleLogout}
                                     className="w-full text-left px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors last:rounded-b-lg"
                                 >
                                     Logout
