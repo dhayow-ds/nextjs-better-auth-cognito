@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -25,8 +26,6 @@ model User {
   username      String?
   sessions      Session[]
   accounts      Account[]
-  tasks         Task[]
-  project       Project[]
 
   @@unique([email])
   @@map("user")
@@ -78,36 +77,4 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
-}
-
-model Task {
-  id          String    @id @default(cuid())
-  userId      String    @db.VarChar(36) // uuid field
-  projectId   String?
-  name        String
-  description String?   @db.Text
-  createdBy   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  dueDate     DateTime? @db.Date()
-  completed   Boolean   @default(false)
-  completedOn DateTime? @db.Date()
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  project     Project?  @relation(fields: [projectId], references: [id])
-
-  @@index([userId])
-  @@map("tasks")
-}
-
-model Project {
-  id          String   @id @default(cuid())
-  userId      String   @db.VarChar(36) // uuid field
-  name        String
-  description String?  @db.Text
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  tasks       Task[]
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@map("projects")
 }
