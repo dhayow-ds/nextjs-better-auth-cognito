@@ -1,13 +1,33 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-//import { auth } from "@/lib/auth";
-//import { getTasksAction } from "@/lib/task-actions";
-//import { ITask } from "@/models/Task";
+import { auth } from "@/lib/auth";
+import { getTasksAction } from "@/lib/task-actions";
+import { ITask } from "@/models/Task";
 
 export default async function Dashboard() {
     // Get session on the server
+    const headersList = await headers();
+    const session = await auth.api.getSession({
+        headers: headersList,
+    });
 
+    if (!session) {
+        redirect("/");
+    }
+
+    const userId = session.user.id;
+
+    // Fetch tasks to calculate stats
+    let tasks: ITask[] = [];
+    try {
+        tasks = await getTasksAction(userId);
+    } catch (error) {
+        console.error("Failed to load tasks:", error);
+    }
+
+    const totalTasks = tasks.length;
+    const completedTasks = tasks.filter((task) => task.completed).length;
 
     return (
         <div className="space-y-6">
@@ -29,7 +49,7 @@ export default async function Dashboard() {
                                 Total Tasks
                             </p>
                             <p className="text-4xl font-bold text-zinc-900 dark:text-white">
-
+                                {totalTasks}
                             </p>
                         </div>
                         <div className="flex items-center justify-center w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900">
@@ -57,7 +77,7 @@ export default async function Dashboard() {
                                 Completed Tasks
                             </p>
                             <p className="text-4xl font-bold text-zinc-900 dark:text-white">
-
+                                {completedTasks}
                             </p>
                         </div>
                         <div className="flex items-center justify-center w-12 h-12 rounded-full bg-green-100 dark:bg-green-900">
