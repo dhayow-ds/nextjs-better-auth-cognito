@@ -16,6 +16,15 @@ export const auth = betterAuth({
             username: {
                 type: "string",
                 required: false,
+            },
+            role: {
+                type: "string",
+            },
+            permission: {
+                type: "string",
+            },
+            identities: {
+                type: "string"
             }
         }
     },
@@ -48,6 +57,9 @@ export const auth = betterAuth({
                         name: userInfo.name,
                         email: userInfo.email,
                         emailVerified: userInfo.emailVerified === "true" ||false,
+                        role: userInfo.role || "",
+                        permission: userInfo.permission || "",
+                        identities: userInfo.identities || ""
                     },
                     data: userInfo,
                 }

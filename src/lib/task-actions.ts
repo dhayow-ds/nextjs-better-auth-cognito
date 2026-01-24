@@ -11,7 +11,7 @@ export async function getTasksAction(userId: string) {
         }
         const tasks = await prisma.task.findMany({
             where: {
-                userId: userId,
+                userId: userId
             },
 
         })
@@ -22,7 +22,13 @@ export async function getTasksAction(userId: string) {
     }
 }
 //Create taskAction
-export async function createTaskAction(task: { name: string; description: string; dueDate?: Date}, userId?: string): Promise<ITask> {
+export async function createTaskAction(
+    task: {
+        name: string;
+        description: string;
+        dueDate?: Date
+    },
+    userId?: string): Promise<ITask> {
     try {
         if (!userId) {
             throw new Error("User id required to create task");
@@ -37,10 +43,11 @@ export async function createTaskAction(task: { name: string; description: string
         }
         const newTask = await prisma.task.create({
             data: {
-                userId,
-                name,
-                description,
-                dueDate,
+                userId: userId,
+                name: name.trim(),
+                description: description?.trim() || undefined,
+                dueDate: dueDate || undefined,
+                completed: false,
             }
         })
         return JSON.parse(JSON.stringify(newTask))
