@@ -1,14 +1,20 @@
 "use server"
 import prisma from "@/lib/prisma";
-import {ITask} from "@/models/Task";
+import {verifySession} from "@/lib/dal";
+import {can} from "@/lib/utils";
+import {Task} from "@/generated/prisma/client";
 
 // Get Tasks Action
-export async function getTasksAction(userId: string) {
+export async function getTasksAction(userId: string): Promise<Task[]> {
     try {
-        const user = await prisma.user.findUnique({where: {id: userId}});
-        if (!user) {
-            throw new Error("User not found");
+        const { user } = await verifySession();
+        if (!can(user, "read_tasks")) {
+            throw new Error("You are not authorized to perform this action");
         }
+        if (!userId) {
+            throw new Error("User ID is required");
+        }
+
         const tasks = await prisma.task.findMany({
             where: {
                 userId: userId
@@ -27,15 +33,11 @@ export async function createTaskAction(
         name: string;
         description: string;
         dueDate?: Date
-    },
-    userId?: string): Promise<ITask> {
+    }): Promise<Task> {
     try {
-        if (!userId) {
-            throw new Error("User id required to create task");
-        }
-        const user = await prisma.user.findUnique({where: {id: userId}});
-        if (!user) {
-            throw new Error("User not found");
+        const { user } = await verifySession();
+        if (!can(user, "create_tasks")) {
+            throw new Error("You are not authorized to perform this action");
         }
         const {name, description, dueDate} = task
         if (!name || name.trim() === "") {
@@ -43,7 +45,7 @@ export async function createTaskAction(
         }
         const newTask = await prisma.task.create({
             data: {
-                userId: userId,
+                userId: user.id,
                 name: name.trim(),
                 description: description?.trim() || undefined,
                 dueDate: dueDate || undefined,
@@ -57,19 +59,41 @@ export async function createTaskAction(
     }
 }
 //Update taskAction
-export async function updateTaskAction(taskId: string, task: { name?: string; description?: string; dueDate?: Date; completed?: boolean}, userId: string) : Promise<ITask>{
+export async function updateTaskAction(
+    taskId: string,
+    updates: {
+        name?: string;
+        description?: string;
+        dueDate?: Date;
+        completed?: boolean;
+    },
+    userId: string,
+): Promise<Task>{
     try {
-        const user = await prisma.user.findUnique({where: {id: userId}})
-        const taskToUpdate = await prisma.task.findUnique({where: {id: taskId}});
-        if (!user) {
-            throw new Error("User not found");
+        const { user } = await verifySession();
+        if (!can(user, "update_tasks")) {
+            throw new Error("You are not authorized to perform this action");
         }
-        if (!taskToUpdate) {
-            throw new Error("Task not found");
+        if (!userId) {
+            throw new Error("User ID is required");
         }
-        if (taskToUpdate.userId !== userId) {
-            throw new Error("Not authorized to update this task");
+        const { name, description, dueDate, completed } = updates;
+        const task = await prisma.task.findUnique({
+            where: {
+                id: taskId,
+                userId: user.id
+            }
+        });
+
+        if (!task) {
+            throw new Error("Task not found or unauthorized");
         }
+        // Update fields
+        if (name !== undefined) task.name = name.trim();
+        if (description !== undefined) task.description = description?.trim() || null;
+        if (dueDate !== undefined) task.dueDate = dueDate || null;
+        if (completed !== undefined) task.completed = completed;
+
         const updatedTask = await prisma.task.update({where: {id: taskId}, data: {...task}})
             return JSON.parse(JSON.stringify(updatedTask));
 
@@ -81,28 +105,37 @@ export async function updateTaskAction(taskId: string, task: { name?: string; de
 }
 
 //Delete TaskAction
-export async function deleteTaskAction(taskId: string, userId: string): Promise<ITask> {
-    const user = await prisma.user.findUnique({where: {id: userId}});
-    if (!user) {
-        throw new Error("User not found");
+export async function deleteTaskAction(taskId: string, userId: string): Promise<void> {
+    try {
+        const { user } = await verifySession();
+        if (!can(user, "delete_tasks")) {
+            throw new Error("You are not authorized to perform this action");
+        }
+        if (!userId) {
+            throw new Error("User ID is required");
+        }
+        //Verify user owns this task before deleting
+        const task = await prisma.task.findUnique({
+            where: {
+                id: taskId,
+                userId: user.id
+            }
+        });
+        if (!task) {
+            throw new Error("Task not found or unauthorized");
+        }
+        await prisma.task.delete({where: {id: taskId}});
+    }catch (error) {
+        console.error("Error deleting task:", error);
+        throw error instanceof Error ? error : new Error("Failed to delete task");
     }
-    const taskToDelete = await prisma.task.findUnique({where: {id: taskId}});
-    if (!taskToDelete) {
-        throw new Error("Task not found");
-    }
-    if (taskToDelete.userId !== userId) {
-        throw new Error("Not authorized to delete this task");
-    }
-    const deleted = await prisma.task.delete({where: {id: taskId}});
-    return JSON.parse(JSON.stringify(deleted));
-
 }
 
 export async function toggleTaskCompletionAction(
     taskId: string,
     currentStatus: boolean,
     userId: string
-) {
+): Promise<Task> {
 
     return updateTaskAction(taskId, {completed: !currentStatus }, userId)
 }

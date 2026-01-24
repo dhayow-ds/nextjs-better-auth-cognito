@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth"
 import { prismaAdapter} from "better-auth/adapters/prisma";
 import prisma from "@/lib/prisma";
 import config from "@/config";
+import jwt  from "jsonwebtoken"
 
 export const auth = betterAuth({
     database: prismaAdapter(prisma, {
@@ -20,7 +21,7 @@ export const auth = betterAuth({
             role: {
                 type: "string",
             },
-            permission: {
+            permissions: {
                 type: "string",
             },
             identities: {
@@ -49,6 +50,7 @@ export const auth = betterAuth({
                 }
 
                 const userInfo = await userInfoResponse.json()
+                const decodedToken = jwt.decode(token.accessToken as string) as Record<string, string | number>;
                 return {
                     user: {
                         id: userInfo.sub,
@@ -57,8 +59,8 @@ export const auth = betterAuth({
                         name: userInfo.name,
                         email: userInfo.email,
                         emailVerified: userInfo.emailVerified === "true" ||false,
-                        role: userInfo.role || "",
-                        permission: userInfo.permission || "",
+                        role: userInfo["custom:role"] || "",
+                        permissions: decodedToken?.scope || "",
                         identities: userInfo.identities || ""
                     },
                     data: userInfo,
