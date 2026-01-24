@@ -1,24 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { ITask } from "@/models/Task";
 import {
     updateTaskAction,
     deleteTaskAction,
     toggleTaskCompletionAction,
 } from "@/lib/task-actions";
-import type { User } from "@/generated/prisma/client";
-
-// Client-side cast of server action signature for TypeScript
-const updateTask = updateTaskAction as unknown as (
-    taskId: string,
-    task: { name?: string; description?: string; dueDate?: Date | undefined; completed?: boolean },
-    userId: string,
-) => Promise<ITask>;
+import { can } from "@/lib/utils";
 
 interface TaskListProps {
-    tasks: (ITask & { _id: string })[];
-    user: Partial<User>
+    tasks: (ITask & { id: string })[];
+    user: User;
     onTaskUpdated: (task: ITask) => void;
     onTaskDeleted: (taskId: string) => void;
 }
@@ -28,8 +21,6 @@ interface EditFormData {
     description?: string;
     dueDate?: string;
 }
-
-type IdLike = { _id?: string; id?: string };
 
 export default function TaskList({
                                      tasks,
@@ -42,8 +33,7 @@ export default function TaskList({
     const [isLoading, setIsLoading] = useState<string | null>(null);
 
     const handleEditStart = (task: ITask) => {
-        const taskId = (task as unknown as IdLike)._id ?? (task as unknown as IdLike).id;
-        if (!taskId) return;
+        const taskId = (task as unknown as Record<string, string>).id;
         setEditingId(taskId);
         setEditFormData({
             name: task.name,
@@ -72,20 +62,15 @@ export default function TaskList({
     const handleEditSubmit = async (taskId: string) => {
         setIsLoading(taskId);
         try {
-                if (!user?.id) {
-                    console.error("User not authenticated");
-                    setIsLoading(null);
-                    return;
-                }
-                const updated = await updateTask(
-                    taskId,
-                    {
-                        name: editFormData.name || "",
-                        description: editFormData.description || "",
-                        dueDate: editFormData.dueDate ? new Date(editFormData.dueDate) : undefined,
-                    },
-                    user.id,
-                );
+            const updated = await updateTaskAction(
+                taskId,
+                {
+                    name: editFormData.name,
+                    description: editFormData.description,
+                    dueDate: editFormData.dueDate,
+                },
+                user.id,
+            );
             onTaskUpdated(updated);
             setEditingId(null);
             setEditFormData({});
@@ -97,15 +82,9 @@ export default function TaskList({
     };
 
     const handleToggleComplete = async (task: ITask) => {
-        const taskId = (task as unknown as IdLike)._id ?? (task as unknown as IdLike).id;
-        if (!taskId) return;
+        const taskId = (task as unknown as Record<string, string>).id;
         setIsLoading(taskId);
         try {
-            if (!user?.id) {
-                console.error("User not authenticated");
-                setIsLoading(null);
-                return;
-            }
             const updated = await toggleTaskCompletionAction(
                 taskId,
                 task.completed,
@@ -124,11 +103,6 @@ export default function TaskList({
 
         setIsLoading(taskId);
         try {
-            if (!user?.id) {
-                console.error("User not authenticated");
-                setIsLoading(null);
-                return;
-            }
             await deleteTaskAction(taskId, user.id);
             onTaskDeleted(taskId);
         } catch (error) {
@@ -150,13 +124,14 @@ export default function TaskList({
 
     return (
         <div className="space-y-4">
-            {tasks.map((task, idx) => {
-                const taskId = (task as unknown as IdLike)._id ?? (task as unknown as IdLike).id ?? `task-${idx}`;
+            {tasks.map((task) => {
+                const taskId = (task as unknown as Record<string, string>).id;
+
                 const isEditing = editingId === taskId;
 
                 return (
                     <div
-                        key={`${taskId}-${idx}`}
+                        key={taskId}
                         className="p-4 bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:shadow-md transition-shadow"
                     >
                         {isEditing ? (
@@ -213,7 +188,7 @@ export default function TaskList({
                                         <button
                                             onClick={() => handleToggleComplete(task)}
                                             disabled={isLoading === taskId}
-                                            className="shrink-0"
+                                            className="flex-shrink-0"
                                         >
                                             <input
                                                 type="checkbox"
@@ -246,8 +221,8 @@ export default function TaskList({
                                         </div>
                                     </div>
                                 </div>
-                                <div className="flex gap-2 shrink-0">
-                                    {(
+                                <div className="flex gap-2 flex-shrink-0">
+                                    {can(user, "update_tasks") && (
                                         <button
                                             onClick={() => handleEditStart(task)}
                                             disabled={isLoading === taskId}
@@ -256,7 +231,7 @@ export default function TaskList({
                                             Edit
                                         </button>
                                     )}
-                                    {(
+                                    {can(user, "delete_tasks") && (
                                         <button
                                             onClick={() => handleDelete(taskId)}
                                             disabled={isLoading === taskId}

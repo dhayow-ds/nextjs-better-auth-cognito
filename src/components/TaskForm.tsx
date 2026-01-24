@@ -1,17 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { createTaskAction } from "@/lib/task-actions";
 import { ITask } from "@/models/Task";
-import type { User } from "@/generated/prisma/client";
 
 interface TaskFormProps {
     onTaskCreated: (task: ITask) => void;
     onClose?: () => void;
-    user?: Partial<User>;
 }
 
-export default function TaskForm({ onTaskCreated, onClose, user }: TaskFormProps) {
+export default function TaskForm({ onTaskCreated, onClose }: TaskFormProps) {
     const [formData, setFormData] = useState({
         name: "",
         description: "",
@@ -37,17 +35,7 @@ export default function TaskForm({ onTaskCreated, onClose, user }: TaskFormProps
         setError(null);
 
         try {
-            if (!user?.id) throw new Error("User not authenticated");
-            const payload = {
-                name: formData.name,
-                description: formData.description,
-                dueDate: formData.dueDate ? new Date(formData.dueDate) : undefined,
-            };
-            const createTask = createTaskAction as unknown as (
-                task: { name: string; description: string; dueDate?: Date },
-                userId: string,
-            ) => Promise<any>;
-            const newTask = await createTask(payload, user.id);
+            const newTask = await createTaskAction(formData);
             onTaskCreated(newTask);
             setFormData({ name: "", description: "", dueDate: "" });
             onClose?.();

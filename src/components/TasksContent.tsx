@@ -4,39 +4,33 @@ import { useState } from "react";
 import TaskForm from "@/components/TaskForm";
 import TaskList from "@/components/TaskList";
 import { ITask } from "@/models/Task";
-import type { User } from "@/generated/prisma/client";
+import { can } from "@/lib/utils";
 
 interface TasksContentProps {
-    initialTasks: (ITask & { _id: string })[];
-    user: Partial<User>;
+    initialTasks: (ITask & { id: string })[];
+    user: User;
 }
 
 export default function TasksContent({
                                          initialTasks,
                                          user,
                                      }: TasksContentProps) {
-    const [tasks, setTasks] = useState<(ITask & { _id: string })[]>(initialTasks);
+    const [tasks, setTasks] = useState<(ITask & { id: string })[]>(initialTasks);
     const [isFormOpen, setIsFormOpen] = useState(false);
 
     const handleTaskCreated = (newTask: ITask) => {
-        type IdLike = { _id?: string; id?: string };
-        const id = (newTask as unknown as IdLike)._id ?? (newTask as unknown as IdLike).id ?? "";
-        const taskWithId = ({ ...(newTask as unknown as any), _id: id }) as unknown as ITask & { _id: string };
-        setTasks((prev) => [taskWithId, ...prev]);
+        setTasks((prev) => [newTask as ITask & { id: string }, ...prev]);
         setIsFormOpen(false);
     };
 
     const handleTaskUpdated = (updatedTask: ITask) => {
-        type IdLike = { _id?: string; id?: string };
-        const updatedId = (updatedTask as unknown as IdLike)._id ?? (updatedTask as unknown as IdLike).id ?? "";
         setTasks((prev) =>
             prev.map((task) => {
-                const taskId = (task as unknown as IdLike)._id ?? (task as unknown as IdLike).id ?? "";
-                if (taskId === updatedId) {
-                    // Ensure the updated task has a `_id` field for consistency
-                    return ({ ...(updatedTask as unknown as any), _id: updatedId }) as unknown as ITask & { _id: string };
-                }
-                return task;
+                const taskId = (task as unknown as Record<string, unknown>).id;
+                const updatedId = (updatedTask as unknown as Record<string, unknown>).id;
+                return taskId === updatedId
+                    ? (updatedTask as ITask & { id: string })
+                    : task;
             }),
         );
     };
@@ -44,7 +38,7 @@ export default function TasksContent({
     const handleTaskDeleted = (taskId: string) => {
         setTasks((prev) =>
             prev.filter((task) => {
-                const id = (task as unknown as Record<string, unknown>)._id;
+                const id = (task as unknown as Record<string, unknown>).id;
                 return id !== taskId;
             }),
         );
@@ -52,7 +46,7 @@ export default function TasksContent({
 
     return (
         <>
-
+            {can(user, "create_task") && (
                 <div className="flex gap-4">
                     <button
                         onClick={() => setIsFormOpen(!isFormOpen)}
@@ -61,7 +55,7 @@ export default function TasksContent({
                         {isFormOpen ? "Close Form" : "Add New Task"}
                     </button>
                 </div>
-
+            )}
 
             {isFormOpen && (
                 <div className="bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-800 p-6">
@@ -71,7 +65,6 @@ export default function TasksContent({
                     <TaskForm
                         onTaskCreated={handleTaskCreated}
                         onClose={() => setIsFormOpen(false)}
-                        user={user}
                     />
                 </div>
             )}

@@ -27,8 +27,8 @@ model User {
   project       Project[]
   sessions      Session[]
 
-  role        String?
-  permissions String?
+  role        String
+  permissions String
   identities  String?
 
   @@map("user")
@@ -87,7 +87,7 @@ model Task {
   projectId   String?
   name        String
   description String?
-  dueDate     DateTime? @db.Date
+  dueDate     String?
   completed   Boolean   @default(false)
   completedOn DateTime? @db.Date
   createdAt   DateTime  @default(now())

@@ -5,7 +5,7 @@ import Navigation from "@/components/Navigation";
 import TasksContent from "@/components/TasksContent";
 import { getTasksAction } from "@/lib/task-actions";
 import { auth } from "@/lib/auth";
-import { ITask } from "@/models/Task";
+import {ITask} from "@/models/Task";
 
 export default async function Tasks() {
     const headersList = await headers();
@@ -20,9 +20,9 @@ export default async function Tasks() {
     const user = session.user;
     const userId = user.id;
 
-    let tasks: (ITask & { _id: string })[] = [];
+    let tasks: (ITask & { id: string })[] = [];
     try {
-        tasks = (await getTasksAction(user.id)) as (ITask & { _id: string })[];
+        tasks = (await getTasksAction(user.id)) as (ITask & { id: string })[];
     } catch (error) {
         console.error("Failed to load tasks:", error);
     }

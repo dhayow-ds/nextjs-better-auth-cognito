@@ -2,10 +2,10 @@
 import prisma from "@/lib/prisma";
 import {verifySession} from "@/lib/dal";
 import {can} from "@/lib/utils";
-import {Task} from "@/generated/prisma/client";
+import {ITask} from "@/models/Task";
 
 // Get Tasks Action
-export async function getTasksAction(userId: string): Promise<Task[]> {
+export async function getTasksAction(userId: string): Promise<ITask[]> {
     try {
         const { user } = await verifySession();
         if (!can(user, "read_tasks")) {
@@ -32,8 +32,8 @@ export async function createTaskAction(
     task: {
         name: string;
         description: string;
-        dueDate?: Date
-    }): Promise<Task> {
+        dueDate: string;
+    }): Promise<ITask> {
     try {
         const { user } = await verifySession();
         if (!can(user, "create_tasks")) {
@@ -64,11 +64,11 @@ export async function updateTaskAction(
     updates: {
         name?: string;
         description?: string;
-        dueDate?: Date;
+        dueDate?: string;
         completed?: boolean;
     },
     userId: string,
-): Promise<Task>{
+): Promise<ITask>{
     try {
         const { user } = await verifySession();
         if (!can(user, "update_tasks")) {
@@ -135,7 +135,7 @@ export async function toggleTaskCompletionAction(
     taskId: string,
     currentStatus: boolean,
     userId: string
-): Promise<Task> {
+): Promise<ITask> {
 
     return updateTaskAction(taskId, {completed: !currentStatus }, userId)
 }
