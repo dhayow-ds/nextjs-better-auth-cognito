@@ -22,7 +22,7 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   sub           String
-  username      String?
+  username      String
   accounts      Account[]
   project       Project[]
   sessions      Session[]

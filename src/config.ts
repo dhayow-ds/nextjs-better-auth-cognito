@@ -1,5 +1,6 @@
 const config = {
     env: process.env.NODE_ENV || 'development',
+    baseUrl: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
     port: parseInt(process.env.PORT as string) || 5001,
     clientId: process.env.COGNITO_CLIENT_ID as string,
     clientSecret: process.env.COGNITO_CLIENT_SECRET as string,

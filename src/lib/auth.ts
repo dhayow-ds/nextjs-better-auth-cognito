@@ -16,7 +16,7 @@ export const auth = betterAuth({
             },
             username: {
                 type: "string",
-                required: false,
+                required: true,
             },
             role: {
                 type: "string",
@@ -25,9 +25,9 @@ export const auth = betterAuth({
                 type: "string",
             },
             identities: {
-                type: "string"
-            }
-        }
+                type: "string",
+            },
+        },
     },
     socialProviders: {
         cognito: {
@@ -36,7 +36,8 @@ export const auth = betterAuth({
             domain: config.domain,
             region: config.region,
             userPoolId: config.userPoolId,
-            scopes: ["openid", "email", "profile", "aws.cognito.signin.user.admin"],
+            //scopes: ["openid", "email", "profile", "aws.cognito.signin.user.admin"],
+            scope: ["email", "openid", "profile", "aws.cognito.signin.user.admin"],
             getUserInfo: async (token) => {
                 const userInfoResponse = await fetch(`${config.domain}/oauth2/userinfo`,
                 {
@@ -58,7 +59,7 @@ export const auth = betterAuth({
                         username: userInfo.username || "",
                         name: userInfo.name,
                         email: userInfo.email,
-                        emailVerified: userInfo.emailVerified === "true" ||false,
+                        emailVerified: userInfo.email_verified === "true" || false,
                         role: userInfo["custom:role"] || "",
                         permissions: decodedToken?.scope || "",
                         identities: userInfo.identities || ""
